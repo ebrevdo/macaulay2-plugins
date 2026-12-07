@@ -460,7 +460,7 @@ def render(r):
         sk = '; '.join(map(str, skipped))
     else:
         sk = str(skipped) if skipped else 'none'
-    out.append(f'**Skipped:** {sk}\n')
+    out.append(f'**Skipped:** {sk or "none"}\n')
     c = r.get('severity_counts', {})
     if c:
         out.append('**Findings:** ' + ' · '.join(f'{v} {k}' for k, v in c.items()) + '\n')
@@ -469,6 +469,7 @@ def render(r):
     out.append('## Findings\n')
     order = {c: i for i, c in enumerate(CERTAINTY)}
     findings = sorted(r.get('findings', []), key=lambda f: (f.get('severity', 9), order.get(f.get('certainty'), 9)))
+    quoted = []  # (file, first line, last line, finding id) of excerpts already shown
     for sev, name in SEVERITY.items():
         group = [f for f in findings if f.get('severity') == sev]
         if not group:
@@ -488,6 +489,12 @@ def render(r):
             out.append(f'**Where:** {where}\n')
             for e in evs:
                 label = quoted_loc(e)
+                qa, qb = quote_range(e)
+                prior = next((q[3] for q in quoted if q[0] == e['file'] and q[1] <= qa and qb <= q[2]), None)
+                if prior:
+                    out.append(f'{label} — quoted under {prior}\n')
+                    continue
+                quoted.append((e['file'], qa, qb, f['id']))
                 if len(evs) > 1 or label != loc(e):
                     out.append(label + '\n')
                 out.append(fence(e['excerpt']) + '\n')

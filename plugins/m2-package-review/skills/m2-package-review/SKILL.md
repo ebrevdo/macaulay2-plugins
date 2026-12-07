@@ -390,7 +390,8 @@ A second reviewer or verifier (I6) skips this step; only the final, merged revie
 ## Severity rubric
 
 Judge each finding by its consequence for a user calling the public API as documented, assuming the
-finding is true.
+finding is true. A degenerate input to a private function that no public path will realistically
+produce may be rated lower by how likely it is ever to occur; say why in `why_it_matters`.
 
 | Severity | Meaning |
 |---|---|

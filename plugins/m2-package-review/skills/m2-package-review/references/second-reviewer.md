@@ -82,8 +82,10 @@ question rather than silently changing a claim.
   the new failing inputs, and the higher severity if verified) rather than added as a duplicate.
 - **Cross-references:** update any text that cites second-pass ids (S01, N03, …), and any
   `boundary_sweep` rows, to the new ids.
-- **Boundary sweep:** combine both tables into one, without duplicate function-case rows. Where both
-  passes traced the same case, keep the row that records a finding.
+- **Boundary sweep:** combine both tables into one, without duplicate function-case rows; rows that
+  cover the same case are duplicates even when worded differently. Where both passes traced the same
+  case, keep the row that records a finding. Drop second-pass `unclear` rows that only defer to a
+  first-review finding.
 - **Strengths:** take the union, without duplicates.
 - **Summary and next steps:** rewrite both to cover all findings. The summary should name the most
   consequential problems across both passes.
