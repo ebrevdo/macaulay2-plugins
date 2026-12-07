@@ -214,7 +214,8 @@ be ignored is a separate finding (R5, and the option probe in I5).
 self-check, because under-rating was the most common calibration error in audits. These are at least
 **Major**: global side effects on code outside the package, documented options or limits silently
 ignored, wrong results on documented input, and a broken output contract of a public function. Re-read
-every Moderate or Minor finding in those categories against the rubric. Include
+every Moderate or Minor finding in those categories against the rubric. A finding that groups several
+defects takes the severity of the worst one. Include
 the strengths worth preserving, such as good tests, careful validation, or clear contracts.
 Maintainers need to know what not to break. There are no quotas: don't invent weaknesses for
 balance, and don't pad with style nits.
@@ -296,7 +297,8 @@ the preloaded packages that appears in a function's inputs, outputs, or examples
 
 **I4. External tools and files** (when the package shells out or writes files).
 
-- Program discovery and version gating.
+- Program discovery and version gating. Before rating the handling of a documented executable or
+  version, check that the tool still ships it; if not, the stale documentation is the finding.
 - Commands assembled from unquoted strings; exit status not checked.
 - Temporary files never removed, or removed only on success.
 - Parsers that break on empty sections or end-of-file.
@@ -308,7 +310,8 @@ the preloaded packages that appears in a function's inputs, outputs, or examples
 of severity 1 or 2 and run it. Use `M2 --script repro.m2`, or run the package tests with `check "Pkg"`.
 For side effects, compare `listUserSymbols` before and after. Record the observed output in the finding
 and upgrade or downgrade its certainty. Without M2, put the repro in the finding so the maintainer can
-run it.
+run it. If the package source is newer than the installed M2, a failure that involves Core may be
+version skew: check the Core source that matches the package before reporting it as a finding.
 
 Three more checks need M2. The commands are in the checklist's I5 section. Without M2, say in
 `limitations` that they didn't run, and don't estimate runtime from the code.

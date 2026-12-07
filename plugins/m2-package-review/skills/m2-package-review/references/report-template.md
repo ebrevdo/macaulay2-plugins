@@ -111,6 +111,8 @@ Field rules (the renderer enforces them and writes nothing until they hold):
   `what_happens`, `why_it_matters`, `confirm_or_fix`.
 - **`severity`:** 1 Critical, 2 Major, 3 Moderate, 4 Minor (rubric in SKILL.md).
 - **`certainty`:** `definite`, `probable`, or `speculative`.
+- **`snapshot`:** the package version and where its source came from: the M2 release or commit when
+  it comes from the M2 repository, not only a local path.
 - **`kind`:** one of correctness, api-contract, documentation, tests, robustness-validation,
   state-side-effects, performance, external-lifecycle, maintainability.
 - **`evidence`:** each item quotes at most 8 lines. For a longer cited range, set

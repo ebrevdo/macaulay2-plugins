@@ -123,6 +123,16 @@ with tempfile.TemporaryDirectory() as d:
     out = json.load(open(jp))
     check('renderer quotes excerpts verbatim', out['findings'][0]['evidence'][0]['excerpt'] == 'fooA = method()\nfooA ZZ := ZZ => n -> n + 1')
     check('boundary sweep is rendered', '## Boundary sweep' in open(mp).read())
+    dup = json.loads(json.dumps(good)); dup['passes']['skipped'] = {}
+    dup['findings'].append(dict(good['findings'][0], id='F02', also_at=[]))
+    json.dump(dup, open(jp, 'w'))
+    run('render_report.py', jp, '--root', PKGS, '--out', mp)
+    rep = open(mp).read()
+    check('an empty skipped list renders as none', '**Skipped:** none' in rep, rep[:400])
+    check('an excerpt already quoted is pointed to, not repeated',
+          rep.count('fooA = method()') == 1 and '`Foo.m2:4-5` — quoted under F01' in rep, rep[-800:])
+    json.dump(good, open(jp, 'w'))
+    run('render_report.py', jp, '--root', PKGS, '--out', mp)
     before = (open(jp).read(), open(mp).read())
     for label, mutate in [('non-string text field', lambda f: f.update(what_happens=['x'])),
                           ('also_at to a missing file', lambda f: f.update(also_at=[{"file": "Nope.m2", "start_line": 1, "end_line": 1}])),
