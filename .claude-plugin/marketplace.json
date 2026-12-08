@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "m2-package-review",
-      "description": "Evidence-based quality review of any Macaulay2 package: API contracts, boundary correctness, test effectiveness, validation, side effects, documentation, and external tools, with required/important/optional tiers",
+      "description": "Evidence-based quality review of any Macaulay2 package: API contracts, boundary correctness, test effectiveness, validation, side effects, documentation, and external tools, with required/important/optional tiers; then fixes the review's findings in rounds of subagents",
       "source": "./plugins/m2-package-review",
       "category": "development"
     }

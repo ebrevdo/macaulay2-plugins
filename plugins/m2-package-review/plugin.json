@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "m2-package-review",
-  "version": "0.7.1",
-  "description": "Evidence-based quality review of any Macaulay2 package: API contracts, boundary correctness, test effectiveness, validation, side effects, documentation, and external tools, with required/important/optional tiers",
+  "version": "0.8.0",
+  "description": "Evidence-based quality review of any Macaulay2 package: API contracts, boundary correctness, test effectiveness, validation, side effects, documentation, and external tools, with required/important/optional tiers; then fixes the review's findings in rounds of subagents",
   "extensions": {
     "com.openai": {
       "interface": {
@@ -14,7 +14,8 @@
           "Read"
         ],
         "defaultPrompt": [
-          "Review the Macaulay2 package at path/to/MyPackage.m2."
+          "Review the Macaulay2 package at path/to/MyPackage.m2.",
+          "Fix the findings in review.json for path/to/MyPackage.m2."
         ]
       }
     }

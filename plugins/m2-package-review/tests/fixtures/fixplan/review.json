@@ -1,0 +1,14 @@
+{
+ "package": "Lib",
+ "findings": [
+  {"id": "F01", "severity": 1, "kind": "correctness", "title": "libF overloads disagree",
+   "evidence": [{"file": "Lib.m2", "start_line": 6, "end_line": 7, "quote_start": 6, "quote_end": 6},
+                {"file": "Lib.m2", "start_line": 6, "end_line": 7, "quote_start": 7, "quote_end": 7}],
+   "also_at": ["Lib.m2:12"]},
+  {"id": "F02", "severity": 2, "kind": "api-contract", "title": "libG drops its argument's ring",
+   "evidence": [{"file": "Lib.m2", "start_line": 8, "end_line": 8}],
+   "also_at": [{"file": "Lib.m2", "start_line": 21, "end_line": 21, "note": "the test"}]},
+  {"id": "F03", "severity": 3, "kind": "tests", "title": "The libF test checks one value",
+   "evidence": [{"file": "Lib.m2", "start_line": 6, "end_line": 6}, {"file": "Lib.m2", "start_line": 18, "end_line": 18}]}
+ ]
+}

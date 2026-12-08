@@ -38,6 +38,18 @@ It bundles:
 - `references/calibration.md`, the evidence behind the skill's priorities: the 24-package study,
   the audits, and the second-reviewer trial.
 
+The skill `m2-review-fixes` takes a finished review and gets its findings fixed by subagents, for an
+agent that can start them. It splits the findings into rounds by the code they change, orders the
+rounds so that each builds on the last, and briefs one subagent per round. Each subagent fixes its
+findings one or a few at a time, with a regression test and a commit for each, on a fix branch. Before
+the first round, it finds the other Macaulay2 packages that use the reviewed one and records the
+results of their tests, so every round can check that it broke nothing.
+
+It bundles `scripts/fix_plan.py` (standard-library Python, sharing the review scanner's parser). The
+script places every cited location in the definition, documentation page or TEST block that holds it,
+and lists the places more than one finding touches. It also lists the packages that load the reviewed
+one and the lines where their loaded code uses its exported symbols.
+
 ## Install
 
 **Claude Code:**
@@ -59,9 +71,11 @@ opens the plugin browser.
 
 **The skill alone, in either tool:** copy or symlink
 `plugins/m2-package-review/skills/m2-package-review` into `~/.claude/skills/` (Claude Code) or
-`~/.agents/skills/` (Codex).
+`~/.agents/skills/` (Codex). `m2-review-fixes` uses the review skill's files, so copy it alongside,
+into the same folder.
 
-Then ask, for example, "review the package in ~/src/M2/M2/Macaulay2/packages/MyPackage.m2".
+Then ask, for example, "review the package in ~/src/M2/M2/Macaulay2/packages/MyPackage.m2", and once
+the review is done, "fix the findings in the review".
 
 ## Repository layout
 
@@ -80,7 +94,7 @@ and versions agree.
 
 ## Development
 
-Run the regression tests, which cover the scanner, the renderer, and the packaging:
+Run the regression tests, which cover the scanner, the renderer, the fix planner, and the packaging:
 
 ```
 python3 -I plugins/m2-package-review/tests/run_tests.py

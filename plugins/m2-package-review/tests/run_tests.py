@@ -290,5 +290,61 @@ for entry in claude_mk['plugins']:
         check(f'{name}/{sk}: SKILL.md frontmatter has name matching its folder and a description',
               f'name: {sk}' in fm and 'description:' in fm)
 
+# --- m2-review-fixes: fix_plan.py places findings and finds dependents
+FIXPLAN = os.path.join(HERE, '..', 'skills', 'm2-review-fixes', 'scripts', 'fix_plan.py')
+FP = os.path.join(HERE, 'fixtures', 'fixplan')
+r = subprocess.run([sys.executable, '-I', FIXPLAN, os.path.join(FP, 'review.json'), '--root', FP, '--json'],
+                   capture_output=True, text=True)
+check('fix_plan exits 0', r.returncode == 0, r.stderr[-300:])
+j = json.loads(r.stdout or '{}')
+fs = {f['id']: f for f in j.get('findings', [])}
+places = lambda fid: [(p['kind'], p['label']) for loc in fs[fid]['locations'] for p in loc['places']]
+check('fix_plan: a range cited twice is listed once', [l['loc'] for l in fs['F01']['locations']] == ['Lib.m2:6-7', 'Lib.m2:12'],
+      [l['loc'] for l in fs['F01']['locations']])
+check('fix_plan: lines map to the overloads and the doc page that hold them',
+      places('F01') == [('code', 'libF ZZ'), ('code', 'libF List'), ('doc', 'libF')], places('F01'))
+check('fix_plan: TEST blocks are numbered as check() numbers them',
+      ('test', '1 (Lib.m2:20)') in places('F02') and ('test', '0 (Lib.m2:17)') in places('F03'), (places('F02'), places('F03')))
+shared = {(p['kind'], p['name']): p['findings'] for p in j.get('places', []) if len(p['findings']) > 1}
+check('fix_plan: overloads of one function share an index entry', shared == {('code', 'libF'): ['F01', 'F03']}, shared)
+deps = {d['package']: d for d in j.get('dependents', [])}
+check('fix_plan: only packages that mention the reviewed one are listed', sorted(deps) == ['LazyLib', 'MentionsLib', 'UsesLib'], sorted(deps))
+u = deps.get('UsesLib', {})
+check('fix_plan: a PackageImports load and its call site are found',
+      u.get('status') == 'loads' and [x['loc'] for x in u.get('loads', [])] == ['UsesLib.m2:1']
+      and u.get('calls') == [{'loc': 'UsesLib.m2:3', 'symbols': ['libF']}], u)
+check('fix_plan: uses in comments and strings are not call sites, uses after end are counted apart',
+      len(u.get('calls', [])) == 1 and u.get('after_end') == 1, u)
+check('fix_plan: a needsPackage inside a function body loads on demand',
+      deps.get('LazyLib', {}).get('status') == 'loads on demand' and deps['LazyLib']['loads'][0]['deferred'], deps.get('LazyLib'))
+check('fix_plan: a mention only in documentation is not a load',
+      deps.get('MentionsLib', {}).get('status') == 'mentions only' and deps['MentionsLib']['docs_and_tests'] == 1, deps.get('MentionsLib'))
+
+# --- fix_plan.py installed on its own still finds the review skill, or says what to install
+with tempfile.TemporaryDirectory() as alone, tempfile.TemporaryDirectory() as home:
+    copy = os.path.join(alone, 'fix_plan.py')
+    with open(FIXPLAN) as src, open(copy, 'w') as dst:
+        dst.write(src.read())
+    args = [sys.executable, '-I', copy, os.path.join(FP, 'review.json'), '--root', FP, '--json']
+    review_scripts = os.path.normpath(os.path.join(HERE, '..', 'skills', 'm2-package-review', 'scripts'))
+    r = subprocess.run(args, capture_output=True, text=True, env=dict(os.environ, HOME=home, M2REVIEW_SCRIPTS=review_scripts))
+    check('fix_plan alone: M2REVIEW_SCRIPTS locates the review skill, and the output names its SKILL.md',
+          r.returncode == 0 and json.loads(r.stdout)['review_skill'] == os.path.join(os.path.dirname(review_scripts), 'SKILL.md'), r.stderr[-300:])
+    cached = os.path.join(home, '.claude', 'plugins', 'cache', 'mk', 'm2-package-review')
+    for v in ('0.9.0', '0.10.0'):
+        d = os.path.join(cached, v, 'skills', 'm2-package-review', 'scripts')
+        os.makedirs(d)
+        with open(os.path.join(review_scripts, 'm2_package_scan.py')) as src, open(os.path.join(d, 'm2_package_scan.py'), 'w') as dst:
+            dst.write(src.read())
+    env = {k: v for k, v in os.environ.items() if k != 'M2REVIEW_SCRIPTS'}
+    r = subprocess.run(args, capture_output=True, text=True, env=dict(env, HOME=home))
+    check('fix_plan alone: the newest cached plugin version wins',
+          r.returncode == 0 and '/0.10.0/' in json.loads(r.stdout)['review_skill'], (r.stderr[-300:], r.stdout[:200]))
+    import shutil
+    shutil.rmtree(os.path.join(home, '.claude'))
+    r = subprocess.run(args, capture_output=True, text=True, env=dict(env, HOME=home))
+    check('fix_plan alone: without the review skill it exits saying what to install',
+          r.returncode != 0 and 'm2-package-review' in r.stderr, (r.returncode, r.stderr[-300:]))
+
 print(f'\n{len(failures)} failure(s)' if failures else '\nall tests passed')
 sys.exit(1 if failures else 0)

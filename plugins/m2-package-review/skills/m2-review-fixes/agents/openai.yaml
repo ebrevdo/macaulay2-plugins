@@ -1,0 +1,6 @@
+interface:
+  display_name: "Macaulay2 Review Fixes"
+  short_description: "Fix a Macaulay2 package review's findings in rounds of subagents"
+  default_prompt: "Fix the findings in review.json for path/to/MyPackage.m2 using the m2-review-fixes skill."
+policy:
+  allow_implicit_invocation: true
