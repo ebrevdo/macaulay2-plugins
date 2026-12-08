@@ -28,7 +28,8 @@ It bundles:
   verbatim from the cited lines, and validates the review before writing anything.
 - `scripts/md_to_pdf.py`, which turns the final report into a formatted PDF as the last step of a
   review. It uses pandoc or Python-Markdown, and headless Chrome/Chromium/Edge, WeasyPrint, or
-  wkhtmltopdf.
+  wkhtmltopdf. When Ghostscript is installed it then rewrites the PDF without the browser's bulky
+  accessibility tags, which roughly halves its size; links, bookmarks and searchable text are kept.
 - `references/checklist.md`, the per-pass questions and real defect shapes.
 - `references/report-template.md`, the review JSON schema and the rendered report structure.
 - `references/second-reviewer.md`, the second-reviewer pass, its verification, and how to merge the results.

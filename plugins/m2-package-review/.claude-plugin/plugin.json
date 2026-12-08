@@ -1,6 +1,6 @@
 {
   "name": "m2-package-review",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Evidence-based quality review of any Macaulay2 package: API contracts, boundary correctness, test effectiveness, validation, side effects, documentation, and external tools, with required/important/optional tiers; then fixes the review's findings in rounds of subagents",
   "author": {
     "name": "Eugene Brevdo"

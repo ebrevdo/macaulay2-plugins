@@ -290,6 +290,47 @@ for entry in claude_mk['plugins']:
         check(f'{name}/{sk}: SKILL.md frontmatter has name matching its folder and a description',
               f'name: {sk}' in fm and 'description:' in fm)
 
+# --- md_to_pdf: ligatures off in the HTML, and the Ghostscript rewrite
+import importlib.util, shutil
+with tempfile.TemporaryDirectory() as d:
+    md = os.path.join(d, 'lig.md')
+    open(md, 'w').write('# Title\n\ndefinite\n')
+    r = run('md_to_pdf.py', md, '--html')
+    check('md_to_pdf turns ligatures off, so a rewritten PDF stays searchable',
+          r.returncode == 0 and 'font-variant-ligatures: none' in open(os.path.join(d, 'lig.html')).read(), r.stderr[-200:])
+    spec = importlib.util.spec_from_file_location('md_to_pdf', os.path.join(SCRIPTS, 'md_to_pdf.py'))
+    mp = importlib.util.module_from_spec(spec); spec.loader.exec_module(mp)
+    gs = shutil.which('gs')
+    if not gs:
+        print('skip md_to_pdf compaction check (Ghostscript not installed)')
+    else:
+        big = os.path.join(d, 'big.pdf')
+        page = '\n'.join(f'72 {720 - 12 * i} moveto (definite line {i}) show' for i in range(50)) + '\nshowpage\n'
+        src = os.path.join(d, 'big.ps')
+        open(src, 'w').write('%!PS\n/Helvetica findfont 10 scalefont setfont\n' + page * 40)  # bulky, like a browser's PDF
+        subprocess.run([gs, '-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=pdfwrite', '-dCompressPages=false', '-o', big, src],
+                       check=True, capture_output=True)
+        before = os.path.getsize(big)
+        sizes = mp.compact_pdf(big)
+        check('md_to_pdf compaction replaces a PDF with a smaller one',
+              sizes is not None and sizes[0] == before and sizes[1] == os.path.getsize(big) < before
+              and open(big, 'rb').read(5) == b'%PDF-', (sizes, before))
+        if shutil.which('pdfinfo'):
+            check('md_to_pdf compaction keeps every page', mp.pdf_pages(big) == 40, mp.pdf_pages(big))
+        tiny, tsrc = os.path.join(d, 'tiny.pdf'), os.path.join(d, 'tiny.ps')
+        open(tsrc, 'w').write('%!PS\n/Helvetica findfont 10 scalefont setfont 72 720 moveto (definite) show showpage\n')
+        subprocess.run([gs, '-q', '-dNOPAUSE', '-dBATCH', '-sDEVICE=pdfwrite', '-o', tiny, tsrc], check=True, capture_output=True)
+        small = open(tiny, 'rb').read()  # rewriting embeds the font, so the result would be larger
+        check('md_to_pdf compaction leaves a PDF alone when the rewrite would not be smaller',
+              mp.compact_pdf(tiny) is None and open(tiny, 'rb').read() == small and not os.path.exists(tiny + '.compact.pdf'))
+    which = mp.shutil.which
+    mp.shutil.which = lambda name, *a, **k: None if name == 'gs' else which(name, *a, **k)
+    try:
+        open(os.path.join(d, 'x.pdf'), 'wb').write(b'%PDF-1.4 not really')
+        check('md_to_pdf compaction does nothing without Ghostscript', mp.compact_pdf(os.path.join(d, 'x.pdf')) is None)
+    finally:
+        mp.shutil.which = which
+
 # --- m2-review-fixes: fix_plan.py places findings and finds dependents
 FIXPLAN = os.path.join(HERE, '..', 'skills', 'm2-review-fixes', 'scripts', 'fix_plan.py')
 FP = os.path.join(HERE, 'fixtures', 'fixplan')

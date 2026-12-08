@@ -19,6 +19,12 @@ Markdown -> HTML uses pandoc if installed, otherwise the Python `markdown` packa
 HTML -> PDF uses a headless Chrome/Chromium/Edge if one is found, otherwise WeasyPrint, otherwise
 wkhtmltopdf. If no engine is installed, or none can make a PDF here, the styled HTML is written instead
 (open it in a browser and print to PDF) and the script exits with status 2.
+
+When Ghostscript (gs) is installed, the PDF is then rewritten more compactly. Headless Chrome stores
+its accessibility tags as thousands of uncompressed objects, which more than doubles a review's size
+(1.8 MB instead of 0.8 MB for a 70-page report). The rewrite drops those tags and compresses the rest,
+keeping the pages, links, bookmarks, title and searchable text. It replaces the PDF only when it is
+smaller and has the same number of pages. Pass --no-compact to keep the engine's output as it is.
 """
 import argparse
 import html
@@ -38,6 +44,7 @@ CSS = """
         --ok: #067647; --ok-bg: #ecfdf3; }
 * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { font-family: "DejaVu Sans", "Helvetica Neue", Arial, sans-serif; font-size: 10.3pt; line-height: 1.45;
+       font-variant-ligatures: none;  /* a rewritten PDF loses the text of ligature glyphs: "definite" would not be found */
        color: var(--ink); margin: 0; }
 h1 { font-size: 21pt; color: var(--accent); margin: 0 0 0.35em; padding-bottom: 0.25em;
      border-bottom: 4px solid var(--accent); }
@@ -295,7 +302,45 @@ def html_to_pdf(html_path, pdf_path):
     return None
 
 
-def convert(md_path, out_path, html_only, source_url=None, toc=True, page=DEFAULT_PAGE):
+def pdf_pages(path):
+    """Page count from pdfinfo, or None when pdfinfo is missing or fails."""
+    tool = shutil.which('pdfinfo')
+    if not tool:
+        return None
+    try:
+        out = subprocess.run([tool, path], capture_output=True, text=True, timeout=60).stdout
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    m = re.search(r'^Pages:\s+(\d+)', out, re.M)
+    return int(m.group(1)) if m else None
+
+
+def compact_pdf(pdf_path):
+    """Rewrite pdf_path with Ghostscript, without the engine's accessibility tags and with compressed objects.
+
+    Returns (old size, new size) when the file was replaced, or None when Ghostscript is missing or failed,
+    or its output was not smaller or lost pages. Links, bookmarks and the document title survive the rewrite.
+    """
+    gs = shutil.which('gs')
+    if not gs:
+        return None
+    out = pdf_path + '.compact.pdf'
+    try:
+        subprocess.run([gs, '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.6',
+                        '-dPDFSETTINGS=/printer', f'-sOutputFile={out}', pdf_path],
+                       check=True, capture_output=True, timeout=600)
+        old, new = os.path.getsize(pdf_path), os.path.getsize(out)
+        if 0 < new < old and pdf_pages(out) == pdf_pages(pdf_path):
+            os.replace(out, pdf_path)
+            return old, new
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        pass
+    if os.path.exists(out):
+        os.remove(out)
+    return None
+
+
+def convert(md_path, out_path, html_only, source_url=None, toc=True, page=DEFAULT_PAGE, compact=True):
     text = Path(md_path).read_text(encoding='utf-8')
     title = next((l[2:].strip() for l in text.splitlines() if l.startswith('# ')), Path(md_path).stem)
     doc = page_html(text, title, source_url, toc, page)
@@ -314,7 +359,10 @@ def convert(md_path, out_path, html_only, source_url=None, toc=True, page=DEFAUL
                       else 'no PDF engine found (Chrome/Chromium/Edge, WeasyPrint, or wkhtmltopdf)')
             print(f'md_to_pdf: {reason}; wrote {fallback} instead -- open it in a browser and print to PDF', file=sys.stderr)
             return None
+        sizes = compact_pdf(pp) if compact else None
         shutil.move(pp, out_path)
+        if sizes:
+            return f'{engine}, compacted from {sizes[0] // 1024} KB to {sizes[1] // 1024} KB'
         return engine
 
 
@@ -326,13 +374,14 @@ def main():
     ap.add_argument('--source-url', help='base URL for linking path.m2:line citations, e.g. a GitHub blob URL of the packages directory')
     ap.add_argument('--no-toc', action='store_true', help='omit the contents list')
     ap.add_argument('--page', default=DEFAULT_PAGE, help=f'CSS page size (default "{DEFAULT_PAGE}"; e.g. "Letter", "A4 landscape")')
+    ap.add_argument('--no-compact', action='store_true', help="keep the PDF engine's output; don't rewrite it with Ghostscript")
     a = ap.parse_args()
     if a.output and len(a.inputs) > 1:
         ap.error('-o/--output takes a single input')
     status = 0
     for md in a.inputs:
         out = a.output or str(Path(md).with_suffix('.html' if a.html else '.pdf'))
-        engine = convert(md, out, a.html, a.source_url, not a.no_toc, a.page)
+        engine = convert(md, out, a.html, a.source_url, not a.no_toc, a.page, not a.no_compact)
         if engine is None:
             status = 2
         else:
