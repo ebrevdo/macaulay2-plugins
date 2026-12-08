@@ -10,7 +10,8 @@ same few functions. One agent fixing all of them runs out of context, and agents
 parallel edit the same lines. So split the findings into rounds by the code they change, order the
 rounds so each builds on the last, and give each round to a fresh subagent with a short brief.
 
-The result is a branch with one commit per fix (or per root cause), each with a regression test.
+The result is a branch with one commit per fix (or per root cause), each with a regression test and
+a message that explains the problem and the fix on its own.
 The package's tests and its dependents' tests pass. Nothing is pushed unless the user asks.
 
 The review's JSON is the source of truth for what each finding means; its `confirm_or_fix` says what
@@ -130,7 +131,7 @@ On branch <branch>, fix review findings <ids> in <path/to/Package.m2>. They're d
 
 First read the goals and constraints in the m2-package-review skill (<review skill SKILL.md>), focusing on <sections> and the matching sections of references/checklist.md. Follow references/style-guide.md for code and docs.
 
-Work through the findings one or a few at a time: fix, add a regression test, run the tests, commit.
+Work through the findings one or a few at a time: fix, add a regression test, run the tests, commit. Write each commit message for someone reading the history who has never seen the review: what was wrong and how it showed up, then what the fix changes and why, and the tests it adds. Don't cite finding IDs or the review files there, or in comments and tests. In your final report, list which commit fixes which finding.
 
 Run tests with the installed M2, loading packages from this tree:
 <test command>
@@ -169,7 +170,10 @@ updates and for the final report.
 Don't redo a subagent's work. Re-running its tests or re-reviewing its commits doubles the cost, and
 the subagent ran the same tests. Check only what is cheap and structural:
 
-- the branch has new commits, and their messages name the round's findings;
+- the branch has new commits, and the report maps each of the round's findings to one of them;
+- each commit message explains its problem and fix without citing the review, its finding IDs or its
+  files. Commits outlive the review: whoever reads the history, upstream maintainers included, has
+  only the message and the diff;
 - the working tree is clean;
 - the report says which tests ran, and that they passed.
 
@@ -178,14 +182,15 @@ If a round's diff is far larger than its findings need (a restructuring rather t
 user. If they want small diffs, for an upstream pull request say, add "Keep changes as small as the
 findings allow" to the remaining briefs.
 
-When the user asks for status, say which round is running and list the commits since it started,
-with the findings each one names.
+When the user asks for status, say which round is running and list the commits since it started.
+The finding behind each commit comes from the subagent's report, not from the commit message.
 
 ## Step 6 — Report
 
 When the last round finishes, give the user:
 
-- a table of rounds: findings, commits, and anything left unfixed or changed in scope;
+- a table of rounds: findings, the commits that fixed them (from the reports), and anything left
+  unfixed or changed in scope;
 - the tests the subagents reported: the package's count before and after, and each dependent's;
 - the size of the diff;
 - that nothing was pushed, and whether the package's `Version` in `newPackage` should be bumped

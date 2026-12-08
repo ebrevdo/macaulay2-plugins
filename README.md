@@ -41,7 +41,8 @@ It bundles:
 The skill `m2-review-fixes` takes a finished review and gets its findings fixed by subagents, for an
 agent that can start them. It splits the findings into rounds by the code they change, orders the
 rounds so that each builds on the last, and briefs one subagent per round. Each subagent fixes its
-findings one or a few at a time, with a regression test and a commit for each, on a fix branch. Before
+findings one or a few at a time, on a fix branch: each fix gets a regression test and a commit whose
+message explains the problem and the fix without reference to the review. Before
 the first round, it finds the other Macaulay2 packages that use the reviewed one and records the
 results of their tests, so every round can check that it broke nothing.
 
