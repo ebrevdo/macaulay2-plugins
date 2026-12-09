@@ -131,7 +131,7 @@ On branch <branch>, fix review findings <ids> in <path/to/Package.m2>. They're d
 
 First read the goals and constraints in the m2-package-review skill (<review skill SKILL.md>), focusing on <sections> and the matching sections of references/checklist.md. Follow references/style-guide.md for code and docs.
 
-Work through the findings one or a few at a time: fix, add a regression test, run the tests, commit. Write each commit message for someone reading the history who has never seen the review: what was wrong and how it showed up, then what the fix changes and why, and the tests it adds. Don't cite finding IDs or the review files there, or in comments and tests. In your final report, list which commit fixes which finding.
+Work through the findings one or a few at a time: fix, add a regression test, run the tests, commit. Begin each new test with a comment saying what behavior it checks, and explain any input chosen for a non-obvious reason. Write each commit message for someone reading the history who has never seen the review: what was wrong and how it showed up, then what the fix changes and why, and the tests it adds. Don't cite finding IDs or the review files there, or in comments and tests. In your final report, list which commit fixes which finding.
 
 Run tests with the installed M2, loading packages from this tree:
 <test command>
